@@ -2,7 +2,6 @@
 var test = require('tap').test;
 var mockery = require('mockery');
 var querystring = require('querystring');
-var urlUtil = require("url");
 var _ = require('lodash');
 var fs = require('fs');
 var util = require('../lib/util.js');
@@ -103,7 +102,7 @@ test('generates valid authentication response', function(t) {
 		t.notOk(err, "should not receive error");
 		t.ok(resp, "should get non null response");
 		
-		var xml = new Buffer(resp, "base64").toString();
+		var xml = Buffer.from(resp, "base64").toString();
 		var doc = util.parseXml(xml);
 		t.ok(util.verifyResponse(doc, xml, util.PEMToCert(settings.idp.cert)), "xml should be signed correctly");
 
@@ -183,7 +182,7 @@ test('generates valid authentication response without inresponseto field', funct
 		t.notOk(err, "should not receive error");
 		t.ok(resp, "should get non null response");
 
-		var xml = new Buffer(resp, "base64").toString();
+		var xml = Buffer.from(resp, "base64").toString();
 		var doc = util.parseXml(xml);
 		t.ok(util.verifyResponse(doc, xml, util.PEMToCert(settings.idp.cert)), "xml should be signed correctly");
 
@@ -266,7 +265,7 @@ test('generates valid authentication response without Conditions field', functio
 		t.notOk(err, "should not receive error");
 		t.ok(resp, "should get non null response");
 
-		var xml = new Buffer(resp, "base64").toString();
+		var xml = Buffer.from(resp, "base64").toString();
 		var doc = util.parseXml(xml);
 		t.ok(util.verifyResponse(doc, xml, util.PEMToCert(settings.idp.cert)), "xml should be signed correctly");
 

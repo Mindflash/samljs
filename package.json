@@ -43,7 +43,7 @@
 		"mockery": "~1.4.0"
 	},
 	"engines": {
-		"node": ">=16"
+		"node": ">=18"
 	},
 	"readmeFilename": "README.md"
 }
