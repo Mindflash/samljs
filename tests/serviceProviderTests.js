@@ -36,9 +36,6 @@ test('Suite setup', function (t) {
 		util.signRequest = function (request, cert) {
 			return "Signed";
 		};
-		util.verifyResponse = function (doc, xml, cert) {
-			return true;
-		};
 		mockery.registerMock('./util.js', util);
 		mockery.warnOnUnregistered(false);
 		t.end();
