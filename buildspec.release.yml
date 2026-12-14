@@ -13,6 +13,8 @@ env:
 
 phases:
   install:
+    runtime-versions:
+      nodejs: 18
     commands:
       # install dependencies
       - npm install
@@ -20,11 +22,10 @@ phases:
   pre_build:
     commands:
       - npm run test
-      # varsion based on github
-      - npm version -no-git-tag-version $CODEBUILD_SOURCE_VERSION
+      # Release versions come from GitHub tags.
+      - npm version --no-git-tag-version --allow-same-version "${CODEBUILD_SOURCE_VERSION#refs/tags/}"
 
 
   build:
     commands:
       - npm publish
-

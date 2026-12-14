@@ -3,6 +3,7 @@ const fs = require('fs');
 const { promisify } = require('util');
 const { test } = require('tap');
 const { IdentityProvider, ServiceProvider } = require('..');
+const { parseXml } = require('../lib/util.js');
 
 test('round trips an IdP response using only the verified assertion', async function(t) {
 	try {
@@ -34,12 +35,39 @@ test('round trips an IdP response using only the verified assertion', async func
 			`${tag}${char === 'A' ? 'B' : 'A'}`);
 		t.not(altered, xml, 'Replaced one character of the signature');
 		await assert.rejects(read({ SAMLResponse: Buffer.from(altered).toString('base64') }),
-			err => err === 'Response could not be verified using idp certificate.');
+			{ message: 'Response could not be verified using idp certificate.' });
 
 		const noCertificate = promisify(ServiceProvider({ idp: {} }).processAuthResponsePost);
 		await assert.rejects(noCertificate({ SAMLResponse: response }),
-			err => err === 'Response could not be verified using idp certificate.');
+			{ message: 'IdP signing certificate is required.' });
 		t.pass('A trusted certificate is required, and an invalid signature is rejected');
+	} catch (err) {
+		t.fail(String(err));
+	} finally {
+		t.end();
+	}
+});
+
+test('returns errors through SP and IdP callbacks', async function(t) {
+	try {
+		const publicCert = fs.readFileSync(`${__dirname}/public.cert`, 'utf8');
+		const read = promisify(ServiceProvider({ idp: { publicCert } }).processAuthResponsePost);
+		const unsigned = fs.readFileSync(`${__dirname}/saml2TestResponseNoSign.xml`, 'base64');
+		await assert.rejects(read({ SAMLResponse: {} }), { message: 'SAMLResponse must be a non-empty string in the posted body.' });
+		await assert.rejects(read({ SAMLResponse: Buffer.from('<Response>').toString('base64') }),
+			{ message: 'SAMLResponse is not well-formed XML.' });
+		await assert.rejects(read({ SAMLResponse: unsigned }), { message: 'Response could not be verified using idp certificate.' });
+
+		const idp = new IdentityProvider();
+		await assert.rejects(promisify(idp.decodeAndParseAuthenticationRequest)({ SAMLRequest: 1 }),
+			{ message: 'Request parameters must contain a non-empty SAMLRequest string.' });
+		await assert.rejects(promisify(idp.generateAuthenticationResponse)({}), { message: 'An IdP signing key and certificate are required.' });
+		await assert.rejects(promisify(ServiceProvider().generateAuthRequestRedirectURL)(),
+			{ message: 'SP settings are required.' });
+		const ambiguous = parseXml('<p:Response xmlns:p="urn:oasis:names:tc:SAML:2.0:protocol" xmlns:a="urn:oasis:names:tc:SAML:2.0:assertion"><a:Assertion/><a:Assertion/></p:Response>');
+		await assert.rejects(promisify(ServiceProvider().generateProfileFromResponse)({}, ambiguous),
+			{ message: 'SAMLResponse must contain exactly one assertion.' });
+		t.pass('Malformed inputs and missing settings reject');
 	} catch (err) {
 		t.fail(String(err));
 	} finally {
