@@ -1,0 +1,18 @@
+# Install dependencies and run the test suite for pull requests.
+
+version: 0.2
+
+env:
+  parameter-store:
+    NPM_TOKEN: /secrets/ops/us-east-1/build-pipelines/shared/npm_token
+
+phases:
+  install:
+    runtime-versions:
+      nodejs: 18
+    commands:
+      - npm install
+
+  pre_build:
+    commands:
+      - npm run test

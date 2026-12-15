@@ -2,7 +2,6 @@
 var test = require('tap').test;
 var mockery = require('mockery');
 var querystring = require('querystring');
-var urlUtil = require("url");
 var _ = require('lodash');
 var fs = require('fs');
 
@@ -36,9 +35,6 @@ test('Suite setup', function (t) {
 		util.signRequest = function (request, cert) {
 			return "Signed";
 		};
-		util.verifyResponse = function (doc, xml, cert) {
-			return true;
-		};
 		mockery.registerMock('./util.js', util);
 		mockery.warnOnUnregistered(false);
 		t.end();
@@ -51,9 +47,9 @@ test('Generate auth request redirect URL without private cert', function (t) {
 	samlServiceProvider.generateAuthRequestRedirectURL(function (err, url) {
 		t.notOk(err, "No errors should have been thrown, received: " + err);
 		t.ok(url, "Should return url");
-		var resultUrl = urlUtil.parse(url);
+		const resultUrl = new URL(url);
 		t.equal((resultUrl.protocol + "//" + resultUrl.host + resultUrl.pathname).toLowerCase(), idp_spInitiatedRedirectUrl.toLowerCase(), "Should starts with provided url");
-		var queryStringArgs = querystring.parse(resultUrl.query);
+		var queryStringArgs = querystring.parse(resultUrl.search.slice(1));
 		t.ok(queryStringArgs.SAMLRequest, "Should contains SAMLRequest in query parameters");
 		t.notOk(queryStringArgs.SigAlg, "Should not have SigAlg in query parameters");
 		t.notOk(queryStringArgs.Signature, "Should not have Signature in query parameters");
@@ -68,13 +64,29 @@ test('Generate auth request redirect URL, without private cert, with querystring
 	samlServiceProvider.generateAuthRequestRedirectURL(function (err, url) {
 		t.notOk(err, "No errors should have been thrown, received: " + err);
 		t.ok(url, "Should return url");
-		var resultUrl = urlUtil.parse(url);
+		const resultUrl = new URL(url);
 		t.equal((resultUrl.protocol + "//" + resultUrl.host + resultUrl.pathname).toLowerCase(), idp_spInitiatedRedirectUrl.toLowerCase(), "Should starts with provided url");
-		var queryStringArgs = querystring.parse(resultUrl.query);
+		var queryStringArgs = querystring.parse(resultUrl.search.slice(1));
 		t.ok(queryStringArgs.SAMLRequest, "Should contains SAMLRequest in query parameters");
 		t.notOk(queryStringArgs.SigAlg, "Should not have SigAlg in query parameters");
 		t.notOk(queryStringArgs.Signature, "Should not have Signature in query parameters");
 		t.equal(queryStringArgs.test, "test1", "original query should be preserved");
+		t.end();
+	});
+});
+
+test('Generate auth request redirect URL with a fragment', function (t) {
+	const redirectSettings = {
+		...settings,
+		idp: { ...settings.idp, spInitiatedRedirectUrl: `${idp_spInitiatedRedirectUrl}?test=%20#login` }
+	};
+	const samlServiceProvider = require('../lib/serviceProvider.js')(redirectSettings);
+	samlServiceProvider.generateAuthRequestRedirectURL(function (err, url) {
+		t.notOk(err, 'No errors should have been thrown');
+		const resultUrl = new URL(url);
+		t.ok(resultUrl.searchParams.get('SAMLRequest'), 'SAMLRequest should appear before the fragment');
+		t.ok(resultUrl.search.startsWith('?test=%20&'), 'Existing query encoding should be preserved');
+		t.equal(resultUrl.hash, '#login', 'Original fragment should be preserved');
 		t.end();
 	});
 });
@@ -87,9 +99,9 @@ test('Generate auth request redirect URL with private cert', function (t) {
 	samlServiceProvider.generateAuthRequestRedirectURL(function (err, url) {
 		t.notOk(err, "No errors should have been thrown, received: " + err);
 		t.ok(url, "Should return url");
-		var resultUrl = urlUtil.parse(url);
+		const resultUrl = new URL(url);
 		t.equal((resultUrl.protocol + "//" + resultUrl.host + resultUrl.pathname).toLowerCase(), idp_spInitiatedRedirectUrl.toLowerCase(), "Should starts with provided url");
-		var queryStringArgs = querystring.parse(resultUrl.query);
+		var queryStringArgs = querystring.parse(resultUrl.search.slice(1));
 		t.ok(queryStringArgs.SAMLRequest, "Should contains SAMLRequest in query parameters");
 		t.equal(queryStringArgs.SigAlg, "http://www.w3.org/2000/09/xmldsig#rsa-sha1", "Should have SigAlg in query parameters");
 		t.equal(queryStringArgs.Signature, "Signed", "Should have Signature in query parameters");
@@ -105,9 +117,9 @@ test('Generate auth request redirect URL with relayState', function (t) {
 	samlServiceProvider.generateAuthRequestRedirectURL(function (err, url) {
 		t.notOk(err, "No errors should have been thrown, received: " + err);
 		t.ok(url, "Should return url");
-		var resultUrl = urlUtil.parse(url);
+		const resultUrl = new URL(url);
 		t.equal((resultUrl.protocol + "//" + resultUrl.host + resultUrl.pathname).toLowerCase(), idp_spInitiatedRedirectUrl.toLowerCase(), "Should starts with provided url");
-		var queryStringArgs = querystring.parse(resultUrl.query);
+		var queryStringArgs = querystring.parse(resultUrl.search.slice(1));
 		t.ok(queryStringArgs.SAMLRequest, "Should contains SAMLRequest in query parameters");
 		t.notOk(queryStringArgs.SigAlg, "Should not have SigAlg in query parameters");
 		t.notOk(queryStringArgs.Signature, "Should not have Signature in query parameters");

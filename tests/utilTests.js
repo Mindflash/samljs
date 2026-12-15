@@ -3,7 +3,6 @@ var _ = require('lodash');
 var test = require('tap').test;
 var fs = require('fs');
 var mockery = require('mockery');
-var dom = require('xmldom').DOMParser;
 
 var deflateRawCalled = false;
 
@@ -107,7 +106,7 @@ test('verifyResponse success test', function (t) {
 	var response = fs.readFileSync(__dirname + '/encodedSAMLResponse.txt');
 	var responseText = response.toString('ascii');
 	var xml = util.decode(responseText, 'base64', 'ascii');
-	var doc = new dom().parseFromString(xml);
+	var doc = util.parseXml(xml);
 	
 	var result = util.verifyResponse(doc, xml, realPublicCert);
 	t.ok(result, 'Should validate response without errors with success');
@@ -120,7 +119,7 @@ test('verifyResponse error test', function (t) {
 	var response = fs.readFileSync(__dirname + '/encodedSAMLResponse.txt');
 	var responseText = response.toString('ascii');
 	var xml = util.decode(responseText, 'base64', 'ascii');
-	var doc = new dom().parseFromString(xml);
+	var doc = util.parseXml(xml);
 
 	var result = util.verifyResponse(doc, xml, publicCert);
 	t.notOk(result, 'Should validate response without errors with failure (wrong certificate)');
@@ -207,7 +206,7 @@ test('test response with varied namespacing and no attribute statement', functio
 	var serv = require("../lib/serviceProvider.js")();
 
 	var xml = util.decode(response, "base64", "ascii");
-	var doc = new dom().parseFromString(xml);
+	var doc = util.parseXml(xml);
 	
 	var verified = util.verifyResponse(doc, xml, cert);
 	t.ok(verified, "verified response");
@@ -225,7 +224,7 @@ test('verifyResponse success test for SAMLResponse', function (t) {
 	var response = fs.readFileSync(__dirname + '/encodedSAMLAuthResponse.txt');
 	var responseText = response.toString('ascii');
 	var xml = util.decode(responseText, 'base64', 'ascii');
-	var doc = new dom().parseFromString(xml);
+	var doc = util.parseXml(xml);
 
 	var result = util.verifyResponse(doc, xml, authPublicCert);
 	t.ok(result, 'Should validate response without errors with success');
@@ -243,9 +242,10 @@ test('ensure signed xml can be verified', function (t) {
 	
 	t.ok(signedXml, "xml should be signed");
 	
-	var doc = new dom().parseFromString(signedXml);
+	var doc = util.parseXml(signedXml);
 	var result = util.verifyResponse(doc, signedXml, util.PEMToCert(cert));
 	t.ok(result, 'Signed xml should be verified');
+	t.equal(result.documentElement.localName, 'Assertion', 'Only the signed assertion is returned');
 	t.end();
 });
 
